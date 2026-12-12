@@ -13,7 +13,7 @@ A full-stack user analytics application that tracks user interactions (page view
 
 - **Dashboard (frontend):** <https://clickstream-analytics-pi.vercel.app/>
 - **API (backend):** <https://clickstream-analytics.onrender.com>
-- **Demo page (for generating tracked events):** open `Backend/demo.html` locally (see setup)
+- **Demo shop (for generating tracked events):** `<API>/demo`, served by the backend, no setup needed
 
 
 ## Tech Stack
@@ -39,8 +39,12 @@ Events are the single unit of data. Every user action (a page view or a click) i
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| POST | `/api/events` | Receive and store a tracked event |
-| GET | `/api/sessions` | List all sessions with their total event counts |
+| POST | `/api/events` | Store one event, an array, or `{ events: [...] }` (the tracker batches) |
+| GET | `/api/sites` | Sites that have sent data |
+| GET | `/api/stats?site_id=&days=` | Totals, activity over time, top elements, first actions, scroll depth |
+| GET | `/api/pages?site_id=` | Pages with click counts |
+| GET | `/tracker.js`, `/demo` | The tracker script and the built-in demo shop |
+| GET | `/api/sessions?site_id=` | Sessions with event, click, page and duration summaries |
 | GET | `/api/sessions/:id/events` | Get all events for one session, ordered by time (the user journey) |
 | GET | `/api/clicks?page_url=<url>` | Get all click events for a page (used by the heatmap) |
 
@@ -48,12 +52,13 @@ Events are the single unit of data. Every user action (a page view or a click) i
 
 ```js
 {
-  session_id: String,   // groups all events from one visit
-  event_type: String,   // "page_view" or "click"
-  page_url:   String,
-  timestamp:  Date,      // auto-set on creation
-  x: Number,             // click X coordinate 
-  y: Number              // click Y coordinate 
+  site_id, session_id,              // which site, and which visit
+  event_type,                       // "page_view" | "click" | "scroll" | "custom"
+  page_url, page_origin, page_title, referrer, timestamp,
+  x, y, vw, vh, pw, ph,             // clicks: PAGE coordinates + viewport and document size
+  selector, el_tag, el_text, label, // what was clicked
+  scroll_depth,                     // 25 | 50 | 75 | 100
+  name, props                       // custom events
 }
 ```
 
@@ -66,48 +71,36 @@ Events are the single unit of data. Every user action (a page view or a click) i
 ## Local Setup
 
 ### Prerequisites
-- Node.js installed
-- A MongoDB Atlas connection string
+- Node.js 20+
+- Docker Desktop (for a local MongoDB). Or skip Docker and use a MongoDB Atlas connection string.
 
-### 1. Clone the repo
+### Run it
 ```bash
 git clone https://github.com/SamarthyaOfficial/clickstream-analytics.git
 cd clickstream-analytics
+npm run setup          # installs root, Backend and Frontend dependencies
+npm run db             # starts MongoDB in Docker (docker compose up -d)
+cp Backend/.env.example Backend/.env     # local Mongo URI is pre-filled
+npm run dev            # API on :5000 and dashboard on :5173
 ```
+Open <http://localhost:5173>. The **Get started** page walks you through adding tracking to a site.
 
-### 2. Backend
-```bash
-cd Backend
-npm install
-```
-Create a .env file in "Backend/" with your MongoDB connection string:
-```
-MONGO_URI=your_mongodb_atlas_connection_string
-```
-Start the server:
-```bash
+### Generate test data with zero setup
+The backend serves its own demo shop with the tracker already installed: open <http://localhost:5000/demo>, click and scroll around, then watch the dashboard fill in live. No files to host, no paths to edit, the same on every machine.
 
-node server.js  
+### Track your own site
+```html
+<script src="http://localhost:5000/tracker.js" data-site="my-site" async></script>
 ```
-The API runs on `http://localhost:5000`.
-
-### 3. Frontend
-```bash
-cd ../Frontend
-npm install
-npm run dev
-```
-The dashboard runs on `http://localhost:5173`.
-
-> The frontend reads the backend URL from an "API" constant at the top of "src/App.jsx". It is set to the deployed Render URL for production; change it to `http://localhost:5000` to run fully locally.
-
-### 4. Generate test data
-Open "Backend/demo.html" with live server and click around. Each load and click sends an event to the API, which then appears in the dashboard.(Type /Backend/demo.html in the heatmap box and click load to see the upated heatmap, also the frontend and backend should both be running).
+- `data-site` keeps different sites' data apart (shown in the dashboard's site picker).
+- `data-track="Add to cart"` on an element gives it a readable name in reports.
+- `clickstream.track("add_to_cart", { item: "Cap" })` records a custom event.
+- `data-cs-ignore` excludes an element from click tracking. Input values are never read.
 
 ## Assumptions & Trade-offs
 
 - **Sessions are derived, not stored.** Rather than maintaining a separate sessions collection, sessions are computed from events via aggregation. This keeps a single source of truth and avoids data getting out of sync, at the cost of running an aggregation on each sessions request.
-- **Heatmap coordinate scaling.** Click coordinates are stored as raw pixel values from the visitor's screen and rendered on the dashboard as a percentage of a reference resolution (1440×900). I hit this because clicks recorded on the demo page were rendering outside the dashboard canvas, since the two have different dimensions. This keeps dots inside the canvas across screen sizes, but is approximate. A production version would store the viewport dimensions alongside each click and scale accurately.
+- **Heatmap coordinates.** Clicks are stored as page coordinates together with the document and viewport size, then scaled to the preview width. The page is shown behind the heat through an iframe, so sites that forbid framing fall back to a plain grid. Visitors with very different layouts (mobile vs desktop) are scaled by width only.
 - **Open CORS.** The API currently accepts requests from any origin for ease of deployment and testing. In production this would be restricted to the known frontend domain.
 - **Open database network access.** MongoDB Atlas is set to allow connections from any IP (`0.0.0.0/0`) so the deployed backend and local development both connect easily. This should be restricted in production to known server IPs.
 - **No authentication.** The assignment scope is tracking and visualization; there is no auth on the API. A production analytics service would add API keys / auth and rate limiting on the events endpoint.
