@@ -181,6 +181,8 @@ app.get("/api/stats", wrap(async (req, res) => {
           _id: "$session_id",
           events: { $sum: 1 },
           clicks: { $sum: { $cond: [{ $eq: ["$event_type", "click"] }, 1, 0] } },
+          pages: { $addToSet: "$page_url" },
+          customs: { $sum: { $cond: [{ $eq: ["$event_type", "custom"] }, 1, 0] } },
           start: { $min: "$timestamp" },
           end: { $max: "$timestamp" },
         },
@@ -189,6 +191,9 @@ app.get("/api/stats", wrap(async (req, res) => {
         $group: {
           _id: null,
           sessions: { $sum: 1 },
+          interacted: { $sum: { $cond: [{ $gt: ["$clicks", 0] }, 1, 0] } },
+          multiPage: { $sum: { $cond: [{ $gt: [{ $size: "$pages" }, 1] }, 1, 0] } },
+          acted: { $sum: { $cond: [{ $gt: ["$customs", 0] }, 1, 0] } },
           events: { $sum: "$events" },
           clicks: { $sum: "$clicks" },
           avgDurationMs: { $avg: { $subtract: ["$end", "$start"] } },
@@ -231,10 +236,16 @@ app.get("/api/stats", wrap(async (req, res) => {
     ]),
   ]);
 
-  const t = totals[0] || { sessions: 0, events: 0, clicks: 0, avgDurationMs: 0, bounced: 0 };
+  const t = totals[0] || { sessions: 0, events: 0, clicks: 0, avgDurationMs: 0, bounced: 0, interacted: 0, multiPage: 0, acted: 0 };
   res.json({
     days, unit,
     totals: { sessions: t.sessions, events: t.events, clicks: t.clicks, avgDurationMs: Math.round(t.avgDurationMs || 0), bounced: t.bounced },
+    funnel: [
+      { step: "Visited", sessions: t.sessions },
+      { step: "Clicked something", sessions: t.interacted },
+      { step: "Viewed another page", sessions: t.multiPage },
+      { step: "Triggered an event", sessions: t.acted },
+    ],
     timeline: timeline.map((r) => ({ t: r._id, events: r.events, sessions: r.sessions })),
     topElements: topElements.map((r) => ({ label: r._id, clicks: r.clicks })),
     firstAction: firstAction.map((r) => ({ label: r._id, sessions: r.sessions })),

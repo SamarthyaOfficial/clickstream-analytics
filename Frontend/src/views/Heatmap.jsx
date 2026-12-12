@@ -86,6 +86,7 @@ export default function Heatmap({ site, go }) {
             )}
             {W > 0 && <HeatCanvas width={W} height={H} points={points} />}
           </div>
+          <div className="legend"><span>Fewer clicks</span><i /><span>More clicks</span></div>
           {!pageInfo?.origin && <div className="muted small" style={{ marginTop: 10 }}>No page address recorded for this page, so it's shown on a plain grid.</div>}
           {previewSrc && <div className="muted small" style={{ marginTop: 10 }}>If the page behind is blank, that site blocks being shown in a frame, or it isn't reachable from here. The heat is still accurate.</div>}
         </Card>

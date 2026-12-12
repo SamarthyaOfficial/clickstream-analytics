@@ -4,6 +4,7 @@
   "scripts": {
     "setup": "npm install && npm install --prefix Backend && npm install --prefix Frontend",
     "db": "docker compose up -d",
+    "seed": "npm run seed --prefix Backend --",
     "dev": "concurrently -n api,web -c blue,magenta \"npm run dev --prefix Backend\" \"npm run dev --prefix Frontend\""
   },
   "devDependencies": {

@@ -51,9 +51,9 @@ export function Empty({ title, children, action }) {
 }
 
 // Horizontal bars: rows = [{ label, value }]
-export function BarList({ rows, total, unit = "" }) {
+export function BarList({ rows, total, unit = "", tone = "" }) {
   if (!rows.length) return <div className="muted small">Nothing recorded yet.</div>;
-  const max = Math.max(...rows.map((r) => r.value), 1);
+  const max = unit === "%" ? 100 : Math.max(...rows.map((r) => r.value), 1);
   return (
     <ul className="bars">
       {rows.map((r) => (
@@ -65,9 +65,13 @@ export function BarList({ rows, total, unit = "" }) {
               {total ? <em> {Math.round((r.value / total) * 100)}%</em> : null}
             </span>
           </div>
-          <div className="bar-track"><div className="bar-fill" style={{ width: `${(r.value / max) * 100}%` }} /></div>
+          <div className="bar-track"><div className={`bar-fill ${tone}`} style={{ width: `${(r.value / max) * 100}%` }} /></div>
         </li>
       ))}
     </ul>
   );
+}
+
+export function Skeleton({ h = 16, w = "100%", style }) {
+  return <div className="skel" style={{ height: h, width: w, ...style }} />;
 }

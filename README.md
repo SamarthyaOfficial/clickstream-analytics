@@ -66,7 +66,8 @@ Events are the single unit of data. Every user action (a page view or a click) i
 
 - **Event tracking:** a vanilla-JS script captures page views and clicks (with x/y coordinates), assigns a persistent "session_id" via "localStorage", and sends events to the API.
 - **Sessions view:** lists every session with its event count, selecting a session shows its ordered event journey.
-- **Heatmap view:** enter a page URL to plot every click on that page as positioned dots.
+- **Heatmap view:** a density heatmap drawn over the live page, plus a ranked list of what was clicked.
+- **Overview:** date-range picker, live indicator, activity chart, first-action, engagement and scroll-depth breakdowns, light and dark themes.
 
 ## Local Setup
 
@@ -87,6 +88,13 @@ Open <http://localhost:5173>. The **Get started** page walks you through adding 
 
 ### Generate test data with zero setup
 The backend serves its own demo shop with the tracker already installed: open <http://localhost:5000/demo>, click and scroll around, then watch the dashboard fill in live. No files to host, no paths to edit, the same on every machine.
+
+### Fill the dashboard with realistic demo traffic
+```bash
+npm run seed                       # ~400 sessions over the last 14 days (six visitor types)
+npm run seed -- --reset --count=800
+```
+The seed only writes to a **local** database (it refuses an Atlas URI unless you pass `--force`), and everything it creates is prefixed `seed-` so `--reset` removes exactly that.
 
 ### Track your own site
 ```html
