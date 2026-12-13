@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Demo Shop — ClickStream sandbox</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    body { font-family: system-ui, sans-serif; color: #1f2937; background: #faf7f2; }
+    header { background: #fff; border-bottom: 1px solid #eadfce; padding: 14px 32px; display: flex; gap: 24px; align-items: center; position: sticky; top: 0; z-index: 2; }
+    .brand { font-weight: 800; font-size: 20px; color: #c2410c; text-decoration: none; }
+    header input { flex: 1; max-width: 420px; padding: 10px 14px; border: 1px solid #d6c9b4; border-radius: 8px; font-size: 14px; }
+    nav a { margin-left: 16px; color: #4b5563; text-decoration: none; font-size: 14px; }
+    main { max-width: 1040px; margin: 0 auto; padding: 32px; }
+    .hero { background: linear-gradient(135deg, #fed7aa, #fdba74); border-radius: 16px; padding: 48px; margin-bottom: 36px; }
+    .hero h1 { font-size: 34px; margin-bottom: 10px; }
+    .btn { display: inline-block; margin-top: 18px; padding: 12px 22px; background: #c2410c; color: #fff; border: 0; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none; }
+    h2 { font-size: 20px; margin: 36px 0 16px; }
+    .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .card { background: #fff; border: 1px solid #eadfce; border-radius: 12px; padding: 16px; }
+    .card .img { height: 110px; border-radius: 8px; background: #fde8cf; margin-bottom: 12px; }
+    .card p { font-size: 13px; color: #6b7280; margin: 4px 0 10px; }
+    .card button { padding: 8px 12px; border: 1px solid #c2410c; background: #fff; color: #c2410c; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    .cat { text-align: center; padding: 28px 8px; font-weight: 600; text-decoration: none; color: inherit; display: block; }
+    footer { margin-top: 64px; padding: 40px 32px; background: #1f2937; color: #d1d5db; text-align: center; font-size: 14px; }
+    #toast { position: fixed; bottom: 20px; right: 20px; background: #1f2937; color: #fff; padding: 10px 16px; border-radius: 8px; opacity: 0; transition: opacity .2s; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/demo" data-track="Logo">DemoShop</a>
+    <input type="search" placeholder="Search products…" aria-label="Search" data-track="Search box" />
+    <nav>
+      <a href="/demo/deals" data-track="Nav: Deals">Deals</a>
+      <a href="/demo/orders" data-track="Nav: Orders">Orders</a>
+      <a href="/demo/cart" data-track="Nav: Cart">Cart</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1 id="title">Welcome to the ClickStream sandbox</h1>
+      <p>This fake shop exists so you can generate tracked events with zero setup. Click, scroll and search around.</p>
+      <a class="btn" href="/demo/deals" data-track="Hero: Shop deals">Shop deals</a>
+    </section>
+
+    <h2>Categories</h2>
+    <div class="row">
+      <div class="card"><a class="cat" href="/demo/shoes" data-track="Category: Shoes">Shoes</a></div>
+      <div class="card"><a class="cat" href="/demo/bags" data-track="Category: Bags">Bags</a></div>
+      <div class="card"><a class="cat" href="/demo/watches" data-track="Category: Watches">Watches</a></div>
+      <div class="card"><a class="cat" href="/demo/sale" data-track="Category: Sale">Sale</a></div>
+    </div>
+
+    <h2 id="recent">Recently viewed</h2>
+    <div class="row" data-track="Recently viewed">
+      <div class="card"><div class="img"></div><strong>Canvas Sneaker</strong><p>$49</p></div>
+      <div class="card"><div class="img"></div><strong>Leather Tote</strong><p>$89</p></div>
+      <div class="card"><div class="img"></div><strong>Steel Watch</strong><p>$129</p></div>
+      <div class="card"><div class="img"></div><strong>Running Shoe</strong><p>$79</p></div>
+    </div>
+
+    <h2>Trending now</h2>
+    <div class="row" id="products"></div>
+
+    <h2>Why shop with us</h2>
+    <div class="row">
+      <div class="card"><strong>Free shipping</strong><p>On orders over $50.</p></div>
+      <div class="card"><strong>Easy returns</strong><p>30 days, no questions.</p></div>
+      <div class="card"><strong>Secure checkout</strong><p>Encrypted payments.</p></div>
+      <div class="card"><strong>24/7 support</strong><p>We're always here.</p></div>
+    </div>
+
+    <h2>Newsletter</h2>
+    <div class="card"><p>Get 10% off your first order.</p><button data-track="Newsletter: Subscribe" type="button">Subscribe</button></div>
+  </main>
+
+  <footer>© DemoShop — a sandbox page served by ClickStream Analytics</footer>
+  <div id="toast">Added to cart</div>
+
+  <script>
+    var names = ["Hoodie", "Denim Jacket", "Backpack", "Sunglasses", "Wallet", "Cap", "Belt", "Scarf"];
+    document.getElementById("products").innerHTML = names.map(function (n, i) {
+      return '<div class="card"><div class="img"></div><strong>' + n + '</strong><p>$' + (19 + i * 11) +
+        '</p><button type="button" data-track="Add to cart: ' + n + '" data-name="' + n + '">Add to cart</button></div>';
+    }).join("");
+
+    var page = location.pathname.split("/")[2];
+    if (page) document.getElementById("title").textContent = "Demo Shop — " + page[0].toUpperCase() + page.slice(1);
+
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-name]");
+      if (!b) return;
+      var t = document.getElementById("toast");
+      t.style.opacity = 1; setTimeout(function () { t.style.opacity = 0; }, 1200);
+      window.clickstream && window.clickstream.track("add_to_cart", { item: b.getAttribute("data-name") });
+    });
+    var search = document.querySelector("header input");
+    search.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && window.clickstream) window.clickstream.track("search", { length: search.value.length });
+    });
+  </script>
+  <script src="/tracker.js" data-site="demo" async></script>
+</body>
+</html>
